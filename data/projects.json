@@ -2,7 +2,7 @@
   "repos": [
     {
       "name": "credit-scoring-mlops-pipeline",
-      "description": null,
+      "description": "End-to-end MLOps pipeline for credit scoring: MLflow tracking, FastAPI, Docker, GitHub Actions CI/CD and data drift monitoring with Evidently",
       "language": "HTML",
       "stars": 0,
       "homepage": null,
