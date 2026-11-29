@@ -1,0 +1,37 @@
+/* 3D scroll scene (Three.js + GSAP ScrollTrigger + Lenis). Everything here degrades to the plain page. */
+html.fx{scroll-behavior:auto}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-stopped{overflow:hidden}
+
+#gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+main,footer{position:relative;z-index:1}
+.art{position:relative}
+.gl-on #hero-3d .iso{visibility:hidden}
+#contact-3d{height:240px;margin-bottom:24px}
+
+/* Story: a tall section with a sticky stage. Scroll progress drives the words, the labels and the 3D stack. */
+#story{max-width:none;padding:0}
+.story-sticky{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;max-width:1200px;margin:0 auto;padding:96px 24px}
+.fx #story{height:300vh}
+.fx .story-sticky{position:sticky;top:0;height:100vh;padding-block:96px 48px}
+#story-3d{height:min(480px,60vh)}
+.stages{display:grid;gap:16px;margin-top:32px}
+.stages li{display:flex;gap:16px;align-items:flex-start;padding-left:16px;border-left:2px solid var(--line);transition:opacity .5s var(--curve),border-color .5s var(--curve)}
+.fx .stages li{opacity:.4}
+.fx .stages li.on{opacity:1;border-color:var(--amber-text)}
+.no3d #contact-3d,.no3d #story-3d{display:none}
+.no3d .story-sticky{grid-template-columns:1fr}
+
+@media (max-width:768px){
+  .story-sticky{grid-template-columns:1fr;gap:16px}
+  .fx #story{height:240vh}
+  .fx .story-sticky{padding-block:88px 24px}
+  #story-3d{height:220px}
+  .tagline.heading-3{font-size:24px;line-height:32px}
+  .stages{margin-top:16px;gap:8px}
+  .stages p{display:none}
+  .fx .stages{gap:0}
+  .fx .stages li{grid-area:1/1;visibility:hidden}
+  .fx .stages li.on{visibility:visible}
+}
