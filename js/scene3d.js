@@ -6,6 +6,7 @@
 (function () {
   const root = document.documentElement;
   if (!root.classList.contains("fx")) return;
+  window.__scene3d = true;
 
   const fail = (e) => {
     console.warn("3D scene disabled:", e);
@@ -50,26 +51,38 @@
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !lite, powerPreference: "low-power" });
     renderer.setClearColor(0x000000, 0);
     const scene = new THREE.Scene();
-    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-    const sun = new THREE.DirectionalLight(0xffffff, 0.55); sun.position.set(-300, 600, 400); scene.add(sun);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.5); sun.position.set(-300, 600, 400); scene.add(sun);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.2); fill.position.set(400, 100, -200); scene.add(fill);
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 3000); cam.position.z = 1000;
 
-    /* Geometry and materials are shared by both stacks: 4 boxes + 4 outlines each */
-    const SPEC = [{ s: 200, h: 44, c: 0xF5F0E8 }, { s: 170, h: 36, c: 0xC07B3A }, { s: 140, h: 28, c: 0xF5F0E8 }, { s: 64, h: 56, c: 0x5A6C94 }];
-    const geos = SPEC.map((l) => new THREE.BoxGeometry(l.s, l.h, l.s));
-    const edges = geos.map((g) => new THREE.EdgesGeometry(g));
-    const mats = SPEC.map((l) => new THREE.MeshLambertMaterial({ color: l.c }));
+    /* Shapes: cylinder (database), hexagon (API), octagon (interface), gem (spark) and an orbiting ring.
+       Geometry and materials are shared by both stacks, so the whole scene stays tiny. */
+    const SPEC = [
+      { h: 44, c: 0xF5A04A, g: new THREE.CylinderGeometry(100, 100, 44, 32) },
+      { h: 36, c: 0x8FA8FF, g: new THREE.CylinderGeometry(90, 90, 36, 6) },
+      { h: 28, c: 0xFFF3DF, g: new THREE.CylinderGeometry(76, 76, 28, 8) },
+      { h: 76, c: 0xFF6F61, g: new THREE.IcosahedronGeometry(40, 0) },
+    ];
+    const edges = SPEC.map((l) => new THREE.EdgesGeometry(l.g, 15));
+    const mats = SPEC.map((l, i) => new THREE.MeshLambertMaterial({ color: l.c, flatShading: i === 3 }));
     const ink = new THREE.LineBasicMaterial({ color: 0x1C1813 });
+    const ringGeo = new THREE.TorusGeometry(135, 2.5, 6, 64), ringMat = new THREE.MeshBasicMaterial({ color: 0xEBB97C });
+    const dotGeo = new THREE.SphereGeometry(11, 12, 8), dotMat = new THREE.MeshLambertMaterial({ color: 0x5FD0A5, emissive: 0x1F6B4F });
     function makeStack() {
       const tilt = new THREE.Group(), spin = new THREE.Group(); tilt.rotation.x = 0.615; tilt.add(spin);
-      const layers = geos.map((g, i) => { const m = new THREE.Mesh(g, mats[i]); m.add(new THREE.LineSegments(edges[i], ink)); spin.add(m); return m; });
-      scene.add(tilt); return { tilt, spin, layers, lift: [0, 0, 0, 0] };
+      const layers = SPEC.map((l, i) => { const m = new THREE.Mesh(l.g, mats[i]); m.add(new THREE.LineSegments(edges[i], ink)); spin.add(m); return m; });
+      const tiltOrb = new THREE.Group(), orb = new THREE.Group(); tiltOrb.rotation.z = 0.35; tiltOrb.add(orb); tilt.add(tiltOrb);
+      const ring = new THREE.Mesh(ringGeo, ringMat); ring.rotation.x = Math.PI / 2;
+      const dot = new THREE.Mesh(dotGeo, dotMat); dot.position.x = 135; orb.add(ring, dot);
+      scene.add(tilt); return { tilt, spin, layers, orb, lift: [0, 0, 0, 0] };
     }
     const main = makeStack(), end = makeStack();
 
-    function pose(st, a, scale, explode, spinAngle, stage) {
+    function pose(st, a, scale, explode, spinAngle, stage, time) {
       st.tilt.position.set(a.x, a.y, 0); st.tilt.scale.setScalar(scale);
       st.spin.rotation.y = Math.PI / 4 + spinAngle + ptr.x * 0.35;
+      st.orb.rotation.y = lite ? 1 : time * 1.2; st.layers[3].rotation.y = lite ? 0.6 : time * 0.9;
       const gap = 6 + 58 * explode; let cur = 0; const ys = [];
       SPEC.forEach((l) => { cur += l.h / 2; ys.push(cur); cur += l.h / 2 + gap; });
       const total = cur - gap;
@@ -133,8 +146,8 @@
       if (!dirty && (lite || !visible)) return;
       const float = lite ? 0 : Math.sin(time * 0.9) * 6;
       const p = { x: lerp(a.x, b.x, S.blend), y: lerp(a.y, b.y, S.blend) + float };
-      pose(main, p, lerp(a.s, b.s, S.blend), S.explode, S.spin, S.stage);
-      pose(end, { x: c.x, y: c.y + float }, c.s * (0.6 + 0.4 * S.end), 1 - S.end, S.end * Math.PI / 2, -1);
+      pose(main, p, lerp(a.s, b.s, S.blend), S.explode, S.spin, S.stage, time);
+      pose(end, { x: c.x, y: c.y + float }, c.s * (0.6 + 0.4 * S.end), 1 - S.end, S.end * Math.PI / 2, -1, time);
       renderer.render(scene, cam);
       wasVisible = visible; dirty = false;
     });
